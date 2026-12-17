@@ -186,7 +186,8 @@ intrinsic_macro(bls_fp_mod) \
 intrinsic_macro(bls_fp_mul) \
 intrinsic_macro(bls_fp_exp) \
 intrinsic_macro(set_finalizers) \
-intrinsic_macro(verify_mldsa87_finalizer_key)
+intrinsic_macro(verify_mldsa87_finalizer_key) \
+intrinsic_macro(verify_falcon1024_finalizer_key)
 
 #define CREATE_ENUM(name) \
    name,
