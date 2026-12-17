@@ -6,6 +6,7 @@
 #include <eosio/tester.hpp>
 #include <eosio/crypto.hpp>
 #include <eosio/datastream.hpp>
+#include <eosio/instant_finality.hpp>
 
 #include <algorithm>
 
@@ -165,6 +166,51 @@ EOSIO_TEST_BEGIN(pq_recovery_test)
    check_pq_recovery<6>();
 EOSIO_TEST_END
 
+template<intrinsics::intrinsic_name Verify, typename SetPolicy, typename VerifyProof>
+void check_pq_finality(uint64_t format, size_t key_size, size_t proof_size, SetPolicy set, VerifyProof verify) {
+   std::vector<char> key(key_size, 3);
+   std::vector<char> proof(proof_size, 5);
+   eosio::finalizer_policy policy{1, {{"alice", 1, key}}};
+   const auto packed = eosio::pack(policy);
+   int calls = 0;
+   auto original_set = intrinsics::get_intrinsic<intrinsics::set_finalizers>();
+   intrinsics::set_intrinsic<intrinsics::set_finalizers>(
+      [&]( uint64_t version, const char* data, uint32_t size ) {
+         ++calls;
+         CHECK_EQUAL( version, format )
+         CHECK_EQUAL( std::vector<char>(data, data + size) == packed, true )
+      } );
+   set(policy);
+   policy.finalizers.front().public_key.pop_back();
+   CHECK_ASSERT( "public key has a wrong size", [&]() { set(policy); } )
+   CHECK_EQUAL( calls, 1 )
+   intrinsics::set_intrinsic<intrinsics::set_finalizers>(original_set);
+
+   auto original_verify = intrinsics::get_intrinsic<Verify>();
+   intrinsics::set_intrinsic<Verify>(
+      [&]( uint64_t account, const char* pub, uint32_t pub_len, const char* sig, uint32_t sig_len ) {
+         CHECK_EQUAL( account, 42 )
+         CHECK_EQUAL( std::vector<char>(pub, pub + pub_len) == key, true )
+         CHECK_EQUAL( std::vector<char>(sig, sig + sig_len) == proof, true )
+         return sig_len == proof_size ? 1 : 0;
+      } );
+   CHECK_EQUAL( verify(42, key, proof), true )
+   proof.pop_back();
+   CHECK_EQUAL( verify(42, key, proof), false )
+   intrinsics::set_intrinsic<Verify>(original_verify);
+}
+
+EOSIO_TEST_BEGIN(pq_finality_test)
+   check_pq_finality<intrinsics::verify_mldsa87_finalizer_key>(
+      1, 2592, 4627, eosio::set_finalizers_mldsa87, eosio::verify_mldsa87_finalizer_key);
+   check_pq_finality<intrinsics::verify_falcon1024_finalizer_key>(
+      2, 1793, 1280, eosio::set_finalizers_falcon1024, eosio::verify_falcon1024_finalizer_key);
+   check_pq_finality<intrinsics::verify_mldsa65_finalizer_key>(
+      3, 1952, 3309, eosio::set_finalizers_mldsa65, eosio::verify_mldsa65_finalizer_key);
+   check_pq_finality<intrinsics::verify_falcon512_finalizer_key>(
+      4, 897, 666, eosio::set_finalizers_falcon512, eosio::verify_falcon512_finalizer_key);
+EOSIO_TEST_END
+
 int main(int argc, char* argv[]) {
    bool verbose = false;
    if( argc >= 2 && std::strcmp( argv[1], "-v" ) == 0 ) {
@@ -177,5 +223,6 @@ int main(int argc, char* argv[]) {
    EOSIO_TEST(pq_encoding_test)
    EOSIO_TEST(pq_key_id_test)
    EOSIO_TEST(pq_recovery_test)
+   EOSIO_TEST(pq_finality_test)
    return has_failed();
 }
