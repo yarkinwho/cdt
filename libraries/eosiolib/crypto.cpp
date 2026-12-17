@@ -96,12 +96,16 @@ namespace eosio {
       auto sig_data = eosio::pack(sig);
 
       // A short output buffer would make the host verify a PQ signature twice.
-      // Both public keys have fixed sizes and a one-byte variant tag.
+      // PQ public keys have fixed sizes and a one-byte variant tag.
       size_t key_size = 0;
       if ( std::holds_alternative<mldsa87_signature>(sig) )
          key_size = std::tuple_size_v<mldsa87_public_key>;
       else if ( std::holds_alternative<falcon1024_signature>(sig) )
          key_size = std::tuple_size_v<falcon1024_public_key>;
+      else if ( std::holds_alternative<mldsa65_signature>(sig) )
+         key_size = std::tuple_size_v<mldsa65_public_key>;
+      else if ( std::holds_alternative<falcon512_signature>(sig) )
+         key_size = std::tuple_size_v<falcon512_public_key>;
 
       if ( key_size ) {
          std::vector<char> pubkey_data(1 + key_size);

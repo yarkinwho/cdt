@@ -9,6 +9,7 @@
 #include "serialize.hpp"
 
 #include <array>
+#include <variant>
 
 namespace eosio {
 
@@ -100,6 +101,29 @@ namespace eosio {
    using falcon1024_public_key = std::array<char, 1793>;
 
    /**
+    *  ML-DSA-65 public key in its fixed 1952-byte standard encoding.
+    *
+    *  @ingroup public_key
+    */
+   using mldsa65_public_key = std::array<char, 1952>;
+
+   /**
+    *  Falcon-512 public key in its fixed 897-byte encoding.
+    *
+    *  @ingroup public_key
+    */
+   using falcon512_public_key = std::array<char, 897>;
+
+   /**
+    *  An account permission may retain an existing PQ key by its ID.
+    *  The outer public key tag identifies the signature scheme. The inner
+    *  tag selects SHA-256 (0) or SHA-512 (1), followed by the digest.
+    *
+    *  @ingroup public_key
+    */
+   using pq_key_id = std::variant<checksum256, checksum512>;
+
+   /**
     *  EOSIO Public Key
     *
     *  A public key is a variant of
@@ -108,10 +132,15 @@ namespace eosio {
     *   2 : a WebAuthN public key (requires the host chain to activate the WEBAUTHN_KEY consensus upgrade)
     *   3 : an ML-DSA-87 public key (requires the protocol feature for the intended use)
     *   4 : a Falcon-1024 public key (requires the host chain to activate FALCON1024_AUTH)
+    *   5 : an ML-DSA-65 public key (requires the host chain to activate MLDSA65_AUTH)
+    *   6 : a Falcon-512 public key (requires the host chain to activate FALCON512_AUTH)
+    *   7 to 10 : account key IDs for the four PQ schemes in the same order
     *
     *  @ingroup public_key
     */
-   using public_key = std::variant<ecc_public_key, ecc_public_key, webauthn_public_key, mldsa87_public_key, falcon1024_public_key>;
+   using public_key = std::variant<ecc_public_key, ecc_public_key, webauthn_public_key,
+                                   mldsa87_public_key, falcon1024_public_key, mldsa65_public_key, falcon512_public_key,
+                                   pq_key_id, pq_key_id, pq_key_id, pq_key_id>;
 
 
    /// @cond IMPLEMENTATIONS
@@ -216,6 +245,22 @@ namespace eosio {
    using falcon1024_signature = std::array<char, 3073>;
 
    /**
+    *  ML-DSA-65 transaction signature with a 1952-byte public key followed
+    *  by the 3309-byte signature. Finality proofs use raw signatures.
+    *
+    *  @ingroup signature
+    */
+   using mldsa65_signature = std::array<char, 5261>;
+
+   /**
+    *  Falcon-512 transaction signature with an 897-byte public key followed
+    *  by the 666-byte padded signature. Finality proofs use raw signatures.
+    *
+    *  @ingroup signature
+    */
+   using falcon512_signature = std::array<char, 1563>;
+
+   /**
     *  EOSIO Signature
     *
     *  A signature is a variant of
@@ -224,10 +269,13 @@ namespace eosio {
     *   2 : a WebAuthN signature (requires the host chain to activate the WEBAUTHN_KEY consensus upgrade)
     *   3 : an ML-DSA-87 signature (requires the protocol feature for the intended use)
     *   4 : a Falcon-1024 signature (requires the host chain to activate FALCON1024_AUTH)
+    *   5 : an ML-DSA-65 signature (requires the host chain to activate MLDSA65_AUTH)
+    *   6 : a Falcon-512 signature (requires the host chain to activate FALCON512_AUTH)
     *
     *  @ingroup signature
     */
-   using signature = std::variant<ecc_signature, ecc_signature, webauthn_signature, mldsa87_signature, falcon1024_signature>;
+   using signature = std::variant<ecc_signature, ecc_signature, webauthn_signature,
+                                  mldsa87_signature, falcon1024_signature, mldsa65_signature, falcon512_signature>;
 
    /// @cond IMPLEMENTATIONS
 
