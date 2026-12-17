@@ -909,6 +909,12 @@ extern "C" {
    void set_finalizers(uint64_t packed_finalizer_format, const char* data, uint32_t len) {
       intrinsics::get().call<intrinsics::set_finalizers>(packed_finalizer_format, data, len);
    }
+
+   int32_t verify_mldsa87_finalizer_key(uint64_t account, const char* public_key, uint32_t public_key_len,
+                                       const char* proof, uint32_t proof_len) {
+      return intrinsics::get().call<intrinsics::verify_mldsa87_finalizer_key>(account, public_key, public_key_len,
+                                                                           proof, proof_len);
+   }
   
 } // extern "C"
 
