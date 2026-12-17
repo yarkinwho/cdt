@@ -93,6 +93,13 @@ namespace eosio {
    using mldsa87_public_key = std::array<char, 2592>;
 
    /**
+    *  Falcon-1024 public key in its fixed 1793-byte encoding.
+    *
+    *  @ingroup public_key
+    */
+   using falcon1024_public_key = std::array<char, 1793>;
+
+   /**
     *  EOSIO Public Key
     *
     *  A public key is a variant of
@@ -100,10 +107,11 @@ namespace eosio {
     *   1 : a ECC R1 public key
     *   2 : a WebAuthN public key (requires the host chain to activate the WEBAUTHN_KEY consensus upgrade)
     *   3 : an ML-DSA-87 public key (requires the protocol feature for the intended use)
+    *   4 : a Falcon-1024 public key (requires the host chain to activate FALCON1024_AUTH)
     *
     *  @ingroup public_key
     */
-   using public_key = std::variant<ecc_public_key, ecc_public_key, webauthn_public_key, mldsa87_public_key>;
+   using public_key = std::variant<ecc_public_key, ecc_public_key, webauthn_public_key, mldsa87_public_key, falcon1024_public_key>;
 
 
    /// @cond IMPLEMENTATIONS
@@ -200,6 +208,14 @@ namespace eosio {
    using mldsa87_signature = std::array<char, 7219>;
 
    /**
+    *  Falcon-1024 transaction signature with a 1793-byte public key followed
+    *  by the 1280-byte padded signature. Finality proofs use raw signatures.
+    *
+    *  @ingroup signature
+    */
+   using falcon1024_signature = std::array<char, 3073>;
+
+   /**
     *  EOSIO Signature
     *
     *  A signature is a variant of
@@ -207,10 +223,11 @@ namespace eosio {
     *   1 : a ECC R1 signatre
     *   2 : a WebAuthN signature (requires the host chain to activate the WEBAUTHN_KEY consensus upgrade)
     *   3 : an ML-DSA-87 signature (requires the protocol feature for the intended use)
+    *   4 : a Falcon-1024 signature (requires the host chain to activate FALCON1024_AUTH)
     *
     *  @ingroup signature
     */
-   using signature = std::variant<ecc_signature, ecc_signature, webauthn_signature, mldsa87_signature>;
+   using signature = std::variant<ecc_signature, ecc_signature, webauthn_signature, mldsa87_signature, falcon1024_signature>;
 
    /// @cond IMPLEMENTATIONS
 

@@ -66,6 +66,39 @@ EOSIO_TEST_BEGIN(mldsa87_encoding_test)
    CHECK_EQUAL( eosio::pack(signature(std::in_place_index<1>, eosio::ecc_signature{})).size(), 66 )
 EOSIO_TEST_END
 
+EOSIO_TEST_BEGIN(falcon1024_encoding_test)
+   eosio::falcon1024_public_key raw_key{};
+   raw_key.front() = 10;
+   raw_key.back() = 2;
+   public_key key(std::in_place_index<4>, raw_key);
+   auto packed_key = eosio::pack(key);
+   CHECK_EQUAL( packed_key.size(), 1794 )
+   CHECK_EQUAL( packed_key.front(), 4 )
+   CHECK_EQUAL( packed_key[1], 10 )
+   CHECK_EQUAL( packed_key.back(), 2 )
+   CHECK_EQUAL( eosio::unpack<public_key>(packed_key) == key, true )
+
+   eosio::falcon1024_signature raw_signature{};
+   raw_signature.front() = 10;
+   raw_signature[1792] = 2;
+   raw_signature[1793] = 58;
+   raw_signature.back() = 6;
+   signature sig(std::in_place_index<4>, raw_signature);
+   auto packed_signature = eosio::pack(sig);
+   CHECK_EQUAL( packed_signature.size(), 3074 )
+   CHECK_EQUAL( packed_signature.front(), 4 )
+   CHECK_EQUAL( packed_signature[1], 10 )
+   CHECK_EQUAL( packed_signature[1793], 2 )
+   CHECK_EQUAL( packed_signature[1794], 58 )
+   CHECK_EQUAL( packed_signature.back(), 6 )
+   CHECK_EQUAL( eosio::unpack<signature>(packed_signature) == sig, true )
+
+   packed_key.pop_back();
+   packed_signature.pop_back();
+   CHECK_ASSERT( "datastream attempted to read past the end", [&]() { eosio::unpack<public_key>(packed_key); } )
+   CHECK_ASSERT( "datastream attempted to read past the end", [&]() { eosio::unpack<signature>(packed_signature); } )
+EOSIO_TEST_END
+
 int main(int argc, char* argv[]) {
    bool verbose = false;
    if( argc >= 2 && std::strcmp( argv[1], "-v" ) == 0 ) {
@@ -76,5 +109,6 @@ int main(int argc, char* argv[]) {
    EOSIO_TEST(public_key_type_test)
    EOSIO_TEST(signature_type_test)
    EOSIO_TEST(mldsa87_encoding_test)
+   EOSIO_TEST(falcon1024_encoding_test)
    return has_failed();
 }
