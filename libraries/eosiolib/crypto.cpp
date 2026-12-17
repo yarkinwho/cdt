@@ -95,6 +95,24 @@ namespace eosio {
 
       auto sig_data = eosio::pack(sig);
 
+      // A short output buffer would make the host verify a PQ signature twice.
+      // Both public keys have fixed sizes and a one-byte variant tag.
+      size_t key_size = 0;
+      if ( std::holds_alternative<mldsa87_signature>(sig) )
+         key_size = std::tuple_size_v<mldsa87_public_key>;
+      else if ( std::holds_alternative<falcon1024_signature>(sig) )
+         key_size = std::tuple_size_v<falcon1024_public_key>;
+
+      if ( key_size ) {
+         std::vector<char> pubkey_data(1 + key_size);
+         int size = ::recover_key( reinterpret_cast<const capi_checksum256*>(digest_data.data()),
+                                   sig_data.data(), sig_data.size(),
+                                   pubkey_data.data(), pubkey_data.size() );
+         eosio::check( size == static_cast<int>(pubkey_data.size()) && pubkey_data.front() == static_cast<char>(sig.index()),
+                       "invalid recovered public key" );
+         return eosio::unpack<eosio::public_key>(pubkey_data);
+      }
+
       char optimistic_pubkey_data[256];
       size_t pubkey_size = ::recover_key( reinterpret_cast<const capi_checksum256*>(digest_data.data()),
                                           sig_data.data(), sig_data.size(),

@@ -99,6 +99,42 @@ EOSIO_TEST_BEGIN(falcon1024_encoding_test)
    CHECK_ASSERT( "datastream attempted to read past the end", [&]() { eosio::unpack<signature>(packed_signature); } )
 EOSIO_TEST_END
 
+template<size_t I>
+void check_pq_recovery() {
+   const eosio::checksum256 digest{};
+   const public_key key(std::in_place_index<I>);
+   const signature sig(std::in_place_index<I>);
+   auto packed_key = eosio::pack(key);
+   const auto packed_sig = eosio::pack(sig);
+
+   int calls = 0;
+   int result = packed_key.size();
+   auto original = intrinsics::get_intrinsic<intrinsics::recover_key>();
+   intrinsics::set_intrinsic<intrinsics::recover_key>(
+      [&]( const capi_checksum256*, const char* data, size_t size, char* out, size_t capacity ) {
+         ++calls;
+         CHECK_EQUAL( std::vector<char>(data, data + size) == packed_sig, true )
+         CHECK_EQUAL( capacity, packed_key.size() )
+         if ( capacity >= packed_key.size() )
+            std::memcpy( out, packed_key.data(), packed_key.size() );
+         return result;
+      } );
+
+   CHECK_EQUAL( eosio::recover_key(digest, sig) == key, true )
+   CHECK_EQUAL( calls, 1 )
+   --result;
+   CHECK_ASSERT( "invalid recovered public key", [&]() { eosio::recover_key(digest, sig); } )
+   ++result;
+   packed_key.front() = 0;
+   CHECK_ASSERT( "invalid recovered public key", [&]() { eosio::recover_key(digest, sig); } )
+   intrinsics::set_intrinsic<intrinsics::recover_key>(original);
+}
+
+EOSIO_TEST_BEGIN(pq_recovery_test)
+   check_pq_recovery<3>();
+   check_pq_recovery<4>();
+EOSIO_TEST_END
+
 int main(int argc, char* argv[]) {
    bool verbose = false;
    if( argc >= 2 && std::strcmp( argv[1], "-v" ) == 0 ) {
@@ -110,5 +146,6 @@ int main(int argc, char* argv[]) {
    EOSIO_TEST(signature_type_test)
    EOSIO_TEST(mldsa87_encoding_test)
    EOSIO_TEST(falcon1024_encoding_test)
+   EOSIO_TEST(pq_recovery_test)
    return has_failed();
 }
