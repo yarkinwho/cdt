@@ -86,16 +86,24 @@ namespace eosio {
    };
 
    /**
+    *  ML-DSA-87 public key in its fixed 2592-byte standard encoding.
+    *
+    *  @ingroup public_key
+    */
+   using mldsa87_public_key = std::array<char, 2592>;
+
+   /**
     *  EOSIO Public Key
     *
     *  A public key is a variant of
     *   0 : a ECC K1 public key
     *   1 : a ECC R1 public key
     *   2 : a WebAuthN public key (requires the host chain to activate the WEBAUTHN_KEY consensus upgrade)
+    *   3 : an ML-DSA-87 public key (requires the protocol feature for the intended use)
     *
     *  @ingroup public_key
     */
-   using public_key = std::variant<ecc_public_key, ecc_public_key, webauthn_public_key>;
+   using public_key = std::variant<ecc_public_key, ecc_public_key, webauthn_public_key, mldsa87_public_key>;
 
 
    /// @cond IMPLEMENTATIONS
@@ -184,16 +192,25 @@ namespace eosio {
    };
 
    /**
+    *  ML-DSA-87 transaction or block signature: 2592-byte public key followed by
+    *  the 4627-byte signature. Finality proofs use raw signatures instead.
+    *
+    *  @ingroup signature
+    */
+   using mldsa87_signature = std::array<char, 7219>;
+
+   /**
     *  EOSIO Signature
     *
     *  A signature is a variant of
     *   0 : a ECC K1 signature
     *   1 : a ECC R1 signatre
     *   2 : a WebAuthN signature (requires the host chain to activate the WEBAUTHN_KEY consensus upgrade)
+    *   3 : an ML-DSA-87 signature (requires the protocol feature for the intended use)
     *
     *  @ingroup signature
     */
-   using signature = std::variant<ecc_signature, ecc_signature, webauthn_signature>;
+   using signature = std::variant<ecc_signature, ecc_signature, webauthn_signature, mldsa87_signature>;
 
    /// @cond IMPLEMENTATIONS
 

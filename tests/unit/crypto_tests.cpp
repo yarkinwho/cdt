@@ -5,6 +5,7 @@
 
 #include <eosio/tester.hpp>
 #include <eosio/crypto.hpp>
+#include <eosio/datastream.hpp>
 
 using eosio::public_key;
 using eosio::signature;
@@ -36,6 +37,35 @@ EOSIO_TEST_BEGIN(signature_type_test)
    CHECK_EQUAL( (signature(std::in_place_index<0>, std::array<char, 65>{})  != signature(std::in_place_index<0>, std::array<char, 65>{})), false )
 EOSIO_TEST_END
 
+EOSIO_TEST_BEGIN(mldsa87_encoding_test)
+   eosio::mldsa87_public_key raw_key{};
+   raw_key.front() = 1;
+   raw_key.back() = 2;
+   public_key key(std::in_place_index<3>, raw_key);
+   auto packed_key = eosio::pack(key);
+   CHECK_EQUAL( packed_key.size(), 2593 )
+   CHECK_EQUAL( packed_key.front(), 3 )
+   CHECK_EQUAL( packed_key[1], 1 )
+   CHECK_EQUAL( packed_key.back(), 2 )
+   CHECK_EQUAL( eosio::unpack<public_key>(packed_key) == key, true )
+
+   eosio::mldsa87_signature raw_signature{};
+   raw_signature.front() = 4;
+   raw_signature[2592] = 5;
+   raw_signature.back() = 6;
+   signature sig(std::in_place_index<3>, raw_signature);
+   auto packed_signature = eosio::pack(sig);
+   CHECK_EQUAL( packed_signature.size(), 7220 )
+   CHECK_EQUAL( packed_signature.front(), 3 )
+   CHECK_EQUAL( packed_signature[1], 4 )
+   CHECK_EQUAL( packed_signature[2593], 5 )
+   CHECK_EQUAL( packed_signature.back(), 6 )
+   CHECK_EQUAL( eosio::unpack<signature>(packed_signature) == sig, true )
+
+   CHECK_EQUAL( eosio::pack(public_key(std::in_place_index<0>, eosio::ecc_public_key{})).size(), 34 )
+   CHECK_EQUAL( eosio::pack(signature(std::in_place_index<1>, eosio::ecc_signature{})).size(), 66 )
+EOSIO_TEST_END
+
 int main(int argc, char* argv[]) {
    bool verbose = false;
    if( argc >= 2 && std::strcmp( argv[1], "-v" ) == 0 ) {
@@ -45,5 +75,6 @@ int main(int argc, char* argv[]) {
 
    EOSIO_TEST(public_key_type_test)
    EOSIO_TEST(signature_type_test)
+   EOSIO_TEST(mldsa87_encoding_test)
    return has_failed();
 }
